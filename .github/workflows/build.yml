@@ -1,0 +1,226 @@
+
+name: Build SENSI MESH APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Create Android project
+        shell: bash
+        run: |
+          mkdir -p app/src/main/java/com/sensimesh/app
+          mkdir -p app/src/main
+
+          cat > settings.gradle.kts <<'EOF'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "SENSI-MESH"
+          include(":app")
+          EOF
+
+          cat > build.gradle.kts <<'EOF'
+          plugins {
+              id("com.android.application") version "8.7.3" apply false
+              id("org.jetbrains.kotlin.android") version "2.0.21" apply false
+              id("org.jetbrains.kotlin.plugin.compose") version "2.0.21" apply false
+          }
+          EOF
+
+          cat > gradle.properties <<'EOF'
+          android.useAndroidX=true
+          org.gradle.jvmargs=-Xmx2g
+          EOF
+
+          cat > app/build.gradle.kts <<'EOF'
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+              id("org.jetbrains.kotlin.plugin.compose")
+          }
+          android {
+              namespace = "com.sensimesh.app"
+              compileSdk = 35
+              defaultConfig {
+                  applicationId = "com.sensimesh.app"
+                  minSdk = 23
+                  targetSdk = 35
+                  versionCode = 1
+                  versionName = "0.1.0"
+              }
+              buildFeatures { compose = true }
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions { jvmTarget = "17" }
+          }
+          dependencies {
+              implementation(platform("androidx.compose:compose-bom:2024.12.01"))
+              implementation("androidx.activity:activity-compose:1.10.0")
+              implementation("androidx.compose.ui:ui")
+              implementation("androidx.compose.material3:material3")
+          }
+          EOF
+
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <application android:theme="@android:style/Theme.Material.NoActionBar"
+                  android:label="SENSI MESH">
+                  <activity android:name=".MainActivity" android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN"/>
+                          <category android:name="android.intent.category.LAUNCHER"/>
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          cat > app/src/main/java/com/sensimesh/app/MainActivity.kt <<'EOF'
+          package com.sensimesh.app
+
+          import android.os.Bundle
+          import androidx.activity.ComponentActivity
+          import androidx.activity.compose.setContent
+          import androidx.compose.foundation.background
+          import androidx.compose.foundation.border
+          import androidx.compose.foundation.layout.*
+          import androidx.compose.foundation.shape.CircleShape
+          import androidx.compose.foundation.shape.RoundedCornerShape
+          import androidx.compose.material3.*
+          import androidx.compose.runtime.*
+          import androidx.compose.ui.Alignment
+          import androidx.compose.ui.Modifier
+          import androidx.compose.ui.graphics.Color
+          import androidx.compose.ui.unit.dp
+          import androidx.compose.ui.unit.sp
+          import androidx.compose.ui.text.font.FontWeight
+
+          class MainActivity : ComponentActivity() {
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  setContent { HomeScreen() }
+              }
+          }
+
+          @Composable
+          fun HomeScreen() {
+              val bg = Color(0xFF07110F)
+              val green = Color(0xFF35E59A)
+              val muted = Color(0xFF91A99D)
+              var tab by remember { mutableStateOf("Chats") }
+
+              MaterialTheme(colorScheme = darkColorScheme(
+                  primary = green, background = bg, surface = Color(0xFF12221B)
+              )) {
+                  Column(
+                      Modifier.fillMaxSize().background(bg).padding(22.dp)
+                  ) {
+                      Spacer(Modifier.height(28.dp))
+                      Text("SENSI", color = Color.White, fontSize = 13.sp)
+                      Text("MESH", color = green, fontSize = 32.sp,
+                          fontWeight = FontWeight.ExtraBold)
+                      Spacer(Modifier.height(28.dp))
+                      Text("Good evening, Lucky", color = Color.White,
+                          fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                      Text("Your conversations, in one place.",
+                          color = muted, fontSize = 13.sp)
+                      Spacer(Modifier.height(24.dp))
+                      Column(
+                          Modifier.fillMaxWidth()
+                              .background(Color(0xFF142A20), RoundedCornerShape(22.dp))
+                              .border(1.dp, Color(0x5535E59A), RoundedCornerShape(22.dp))
+                              .padding(20.dp)
+                      ) {
+                          Text("YOUR SPACE. YOUR PEOPLE.",
+                              color = green, fontSize = 11.sp)
+                          Spacer(Modifier.height(8.dp))
+                          Text("Stay connected.", color = Color.White,
+                              fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                          Text("Welcome to SENSI MESH.",
+                              color = muted, fontSize = 13.sp)
+                      }
+                      Spacer(Modifier.height(28.dp))
+                      Text("Messages", color = Color.White,
+                          fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                      Spacer(Modifier.height(14.dp))
+                      listOf(
+                          "SENSI Community" to "Welcome to SENSI MESH",
+                          "Getting started" to "Your chat space is ready",
+                          "Offline mode" to "Bluetooth mesh coming later"
+                      ).forEach { item ->
+                          Row(
+                              Modifier.fillMaxWidth().padding(bottom = 12.dp)
+                                  .background(Color(0xFF12221B), RoundedCornerShape(18.dp))
+                                  .padding(15.dp),
+                              verticalAlignment = Alignment.CenterVertically
+                          ) {
+                              Box(
+                                  Modifier.size(44.dp)
+                                      .background(Color(0xFF244B37), CircleShape),
+                                  contentAlignment = Alignment.Center
+                              ) {
+                                  Text(item.first.take(1), color = green,
+                                      fontWeight = FontWeight.Bold)
+                              }
+                              Spacer(Modifier.width(13.dp))
+                              Column {
+                                  Text(item.first, color = Color.White,
+                                      fontWeight = FontWeight.SemiBold)
+                                  Text(item.second, color = muted, fontSize = 12.sp)
+                              }
+                          }
+                      }
+                      Spacer(Modifier.weight(1f))
+                      Row(
+                          Modifier.fillMaxWidth()
+                              .background(Color(0xFF142A20), RoundedCornerShape(20.dp))
+                              .padding(8.dp),
+                          horizontalArrangement = Arrangement.SpaceEvenly
+                      ) {
+                          listOf("Chats", "People", "Profile").forEach {
+                              TextButton(onClick = { tab = it }) {
+                                  Text(it, color = if (tab == it) green else muted)
+                              }
+                          }
+                      }
+                  }
+              }
+          }
+          EOF
+
+      - name: Build APK
+        run: gradle :app:assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SENSI-MESH-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
